@@ -4,7 +4,7 @@ import { Modal } from '../components/Modal'
 import { FaceIcon, PawIcon } from '../components/icons'
 import { WoodSign } from '../components/WoodSign'
 import type { SaveData } from '../game/save'
-import { TOTAL, worldOf } from '../game/worlds'
+import { TOTAL, worldOf } from '../game/levels'
 import { AC, sfx } from '../audio/sfx'
 
 interface Props {

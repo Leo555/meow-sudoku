@@ -3,7 +3,7 @@
 // @ts-nocheck
 import * as THREE from 'three'
 import {SPH} from './common'
-import {mulberry32} from '../game/sudoku'
+import {mulberry32} from '../game/rng'
 import type {Diorama} from './types'
 const _dm={};
 const dmat=(c,r=.85,x)=>{const k=c+'|'+r+'|'+(x?JSON.stringify(x):'');return _dm[k]||(_dm[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:0},x||{})))};

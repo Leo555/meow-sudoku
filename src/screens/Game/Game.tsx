@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Board, type CellAnim } from '../components/Board'
-import { CatView, type CatHandle } from '../components/CatView'
-import { FishIcon } from '../components/FishIcon'
-import { EraserIcon, LeafCorner, MiniCat, PencilIcon, UndoIcon } from '../components/icons'
-import { Modal } from '../components/Modal'
-import { NumberPad } from '../components/NumberPad'
-import { useToast } from '../components/toastContext'
-import { WoodSign } from '../components/WoodSign'
-import * as E from '../game/engine'
-import { PER, TOTAL, WORLDS, worldOf } from '../game/worlds'
-import { AC, sfx } from '../audio/sfx'
-import { FX, pick } from '../fx/particles'
-import { FishIcons } from '../three/fishIcons'
-import { Stage } from '../three/stage'
+import { Board, type CellAnim } from '../../components/Board'
+import { CatView, type CatHandle } from '../../components/CatView'
+import { FishIcon } from '../../components/FishIcon'
+import { EraserIcon, LeafCorner, MiniCat, PencilIcon, UndoIcon } from '../../components/icons'
+import { NumberPad } from '../../components/NumberPad'
+import { useToast } from '../../components/toastContext'
+import { WoodSign } from '../../components/WoodSign'
+import * as E from '../../game/engine'
+import { PER, indexInWorld, isBoss, isFinal, isWorldOpener, worldOf } from '../../game/levels'
+import { WORLDS } from '../../game/worlds'
+import { AC, sfx } from '../../audio/sfx'
+import { FX, pick } from '../../fx/particles'
+import { FishIcons } from '../../three/fishIcons'
+import { Stage } from '../../three/stage'
+import { LoseModal, WinModal, type GameResult } from './ResultModals'
+import { useGameKeys } from './useGameKeys'
 
 interface Props {
   level: number
@@ -21,52 +23,21 @@ interface Props {
   onExit(): void
 }
 
-type Result =
-  | { kind: 'win'; stars: number; time: number; mistakes: number; hintsUsed: number }
-  | { kind: 'lose' }
-
 const LIFE_COLORS = ['#e8a24a', '#cdbba2', '#aab5c6']
-
-/** 结算弹窗里的星星：依次弹出并配音 */
-function StarRow({ count }: { count: number }) {
-  const [got, setGot] = useState(0)
-  const refs = useRef<(HTMLSpanElement | null)[]>([])
-  useEffect(() => {
-    const ids = Array.from({ length: count }, (_, i) =>
-      window.setTimeout(() => {
-        setGot(i + 1)
-        sfx.star(i)
-        const r = refs.current[i]?.getBoundingClientRect()
-        if (r) FX.sparkle(r.left + r.width / 2, r.top + r.height / 2, 22)
-      }, 500 + i * 450))
-    return () => ids.forEach(clearTimeout)
-  }, [count])
-  return (
-    <div className="stars">
-      {[0, 1, 2].map((i) => (
-        <span key={i} ref={(e) => { refs.current[i] = e }} className={i < got ? 'got' : ''}>⭐</span>
-      ))}
-    </div>
-  )
-}
-
-function ResultCat({ world, mood }: { world: number; mood: 'dance' | 'sad' }) {
-  const ref = useRef<CatHandle>(null)
-  useEffect(() => { if (mood === 'dance') ref.current?.hop(0.5, 0.8, 1) }, [mood])
-  return <CatView ref={ref} className="mc" world={world} mood={mood} dist={10.4} />
-}
 
 export function Game({ level, onWin, onStart, onExit }: Props) {
   const world = worldOf(level)
+  const w = WORLDS[world]
+  const boss = isBoss(level)
   const toast = useToast()
   const [g, setG] = useState(() => E.createGame(level))
   const [bubble, setBubble] = useState(() => ({
     k: 0,
-    text: level % PER === 0 && level > 0 ? `来到新世界啦！我是${WORLDS[world].cat}~`
-      : E.isBoss(level) ? '这是本世界的最终关，加油！' : '一起加油，我陪着你~',
+    text: isWorldOpener(level) ? `来到新世界啦！我是${w.cat}~`
+      : boss ? '这是本世界的最终关，加油！' : '一起加油，我陪着你~',
   }))
   const [anim, setAnim] = useState<CellAnim>({})
-  const [result, setResult] = useState<Result | null>(null)
+  const [result, setResult] = useState<GameResult | null>(null)
   const cat = useRef<CatHandle>(null)
   const boardEl = useRef<HTMLDivElement>(null)
   const timers = useRef<number[]>([])
@@ -108,11 +79,11 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
   /* ---------- 通关 / 失败 ---------- */
   const win = (s: E.GameState) => {
     const stars = E.calcStars(s)
-    const last = E.isBoss(level), all = level === TOTAL - 1
+    const last = boss, all = isFinal(level)
     onWin(level, stars)
     cat.current?.setMood('dance'); say('通关啦！！！太厉害了喵~')
     // 3D 特效；WebGL 不可用时退回 2D 粒子
-    if (!Stage.play(world, { last, all })) FX[all ? 'grand' : WORLDS[world].fx]()
+    if (!Stage.play(world, { last, all })) FX[all ? 'grand' : w.fx]()
     FX.sparkle(innerWidth / 2, innerHeight / 2, 30)
     if (last || all) sfx.grand(); else sfx.win(world)
     later(() => setResult({ kind: 'win', stars, time: s.time, mistakes: s.mistakes, hintsUsed: s.hintsUsed }), 2150)
@@ -165,27 +136,16 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
   const onNote = () => run(E.toggleNote(g))
   const onHint = () => run(E.hint(g))
 
-  /* ---------- 键盘 ---------- */
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (g.over || result) return
-      const k = e.key
-      if (k >= '1' && k <= '9') { AC(); run(E.input(g, +k)) }
-      else if (k === 'Backspace' || k === 'Delete' || k === '0') run(E.erase(g))
-      else if (k.toLowerCase() === 'n') run(E.toggleNote(g))
-      else if (k.toLowerCase() === 'z') run(E.undo(g))
-      else if (k.toLowerCase() === 'h') run(E.hint(g))
-      else if (k.startsWith('Arrow')) { e.preventDefault(); onSelect(E.moveSel(g.sel, k)) }
-    }
-    addEventListener('keydown', onKey)
-    return () => removeEventListener('keydown', onKey)
+  useGameKeys(!g.over && !result, {
+    digit: onDigit,
+    erase: onErase,
+    note: onNote,
+    undo: onUndo,
+    hint: onHint,
+    move: (k) => onSelect(E.moveSel(g.sel, k)),
   })
 
   /* ---------- 渲染 ---------- */
-  const w = WORLDS[world]
-  const next = Math.min(level + 1, TOTAL - 1)
-  const last = E.isBoss(level), all = level === TOTAL - 1
-
   return (
     <section className={`screen on w${world}`} id="game">
       <div className="gtop">
@@ -193,7 +153,7 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
         <WoodSign small>
           <div className="gtitle">
             <b>第 {level + 1} 关</b>
-            <span>{w.name} · {(level % PER) + 1}/{PER}{last ? ' 👑' : ''}</span>
+            <span>{w.name} · {indexInWorld(level) + 1}/{PER}{boss ? ' 👑' : ''}</span>
           </div>
         </WoodSign>
         <div className="gright">
@@ -232,39 +192,8 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
 
       <NumberPad counts={E.digitCounts(g)} onPick={onDigit} />
 
-      {result?.kind === 'win' && (
-        <Modal world={world}>
-          <ResultCat world={world} mood="dance" />
-          <h2>{all ? '喵王加冕！' : last ? '世界通关！' : '通关啦！喵~'}</h2>
-          <StarRow count={result.stars} />
-          {all && <div className="banner">👑 恭喜！你已成为数独喵王！全部 30 关通关！</div>}
-          {last && !all && (
-            <div className="banner">🎉 世界通关！解锁新场景：{WORLDS[worldOf(next)].name}（伙伴：{WORLDS[worldOf(next)].cat}）</div>
-          )}
-          <div className="stat">
-            <span className="pill sky">⏱ {E.fmtTime(result.time)}</span>
-            <span className="pill pink">失误 {result.mistakes}</span>
-            <span className="pill butter">小鱼干 {result.hintsUsed}</span>
-          </div>
-          <p>{result.stars === 3 ? '完美表现！猫咪给你点个赞 🐾' : result.stars === 2 ? '很不错，再少一点失误就是满星啦' : '通关就是胜利，下次争取更多星星~'}</p>
-          <div className="row">
-            {!all && <button className="btn" onClick={() => { AC(); sfx.tap(); onStart(next) }}>下一关 ➜</button>}
-            <button className="btn ghost" onClick={() => { AC(); sfx.tap(); onStart(level) }}>再玩一次</button>
-            <button className="btn ghost" onClick={() => { AC(); sfx.tap(); onExit() }}>选关</button>
-          </div>
-        </Modal>
-      )}
-      {result?.kind === 'lose' && (
-        <Modal world={world} tone="sad">
-          <ResultCat world={world} mood="sad" />
-          <h2 style={{ color: '#8a6a62' }}>猫咪累趴了…</h2>
-          <p>3 次机会都用完啦，别灰心，换个思路再来一次！</p>
-          <div className="row">
-            <button className="btn" onClick={() => { AC(); sfx.tap(); onStart(level) }}>再试一次</button>
-            <button className="btn ghost" onClick={() => { AC(); sfx.tap(); onExit() }}>选关</button>
-          </div>
-        </Modal>
-      )}
+      {result?.kind === 'win' && <WinModal level={level} result={result} onStart={onStart} onExit={onExit} />}
+      {result?.kind === 'lose' && <LoseModal level={level} onStart={onStart} onExit={onExit} />}
     </section>
   )
 }

@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react'
-import { Bx, Cc, R } from '../game/sudoku'
+import { Bx, Cc, R } from '../game/grid'
 import type { GameState } from '../game/engine'
 
 export type CellAnim = Record<number, { cls: 'put' | 'shake' | 'wave'; k: number }>

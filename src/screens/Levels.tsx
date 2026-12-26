@@ -3,7 +3,8 @@ import { CatView } from '../components/CatView'
 import { DownArrow, FaceIcon, PawIcon } from '../components/icons'
 import { WoodSign } from '../components/WoodSign'
 import { sumStars, type SaveData } from '../game/save'
-import { PER, TOTAL, WORLDS } from '../game/worlds'
+import { PER, TOTAL, isBoss } from '../game/levels'
+import { WORLDS } from '../game/worlds'
 import { AC, sfx } from '../audio/sfx'
 
 interface Props { save: SaveData; onStart(level: number): void; onBack(): void }
@@ -53,7 +54,7 @@ export function Levels({ save, onStart, onBack }: Props) {
                       <button key={l} className={cls} onClick={lock ? undefined : () => { AC(); sfx.tap(); onStart(l) }}>
                         {lock ? '🔒' : l + 1}
                         {!lock && st > 0 && <small>{'★'.repeat(st)}{'☆'.repeat(3 - st)}</small>}
-                        {i === PER - 1 && <span className="boss">👑</span>}
+                        {isBoss(l) && <span className="boss">👑</span>}
                       </button>
                     )
                   })}

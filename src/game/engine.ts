@@ -2,8 +2,9 @@
  * 数独游戏规则引擎：全部是纯函数，输入旧状态，输出新状态 + 需要 UI 响应的事件。
  * 音效、猫咪表情、粒子等副作用由 Game 组件根据事件去触发。
  */
-import { Bx, Cc, R, genPuzzle } from './sudoku'
-import { PER, worldOf } from './worlds'
+import { genPuzzle } from './generator'
+import { ALL, Bx, Cc, R, peers } from './grid'
+import { worldOf } from './levels'
 
 export interface UndoItem { i: number; v: number; n: number }
 
@@ -44,9 +45,7 @@ export type GameEvent =
 
 export interface Result { g: GameState; ev: GameEvent[] }
 
-const ALL = [...Array(81).keys()]
 const none = (g: GameState): Result => ({ g, ev: [] })
-const peers = (a: number, b: number) => R[a] === R[b] || Cc[a] === Cc[b] || Bx[a] === Bx[b]
 const withUndo = (g: GameState, i: number): UndoItem[] => {
   const u = [...g.undo, { i, v: g.grid[i], n: g.notes[i] }]
   return u.length > 200 ? u.slice(-200) : u
@@ -181,7 +180,6 @@ export const progress = (g: GameState) => {
   const filled = g.grid.reduce((a, v, i) => a + (v && v === g.sol[i] && !g.given[i] ? 1 : 0), 0)
   return filled / g.blanks
 }
-export const isBoss = (level: number) => level % PER === PER - 1
 export const fmtTime = (s: number) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0')
 
 /** 方向键移动选中格（环绕） */
