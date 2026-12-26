@@ -38,7 +38,7 @@ const prog = (cleared, { stars = 3, time = 60, unlocked } = {}) => ({
   unlocked: unlocked ?? Math.min(cleared, 99),
 })
 
-const A = 'AaaaAaaa'.replace(/a/g, '2') // 合法编号：A2222222
+// 合法编号：不含 0/O/1/I/l
 const codes = ['Abcd2345', 'Bcde3456', 'Cdef4567', 'Defg5678', 'Efgh6789', 'Fghj2345', 'Ghjk3456', 'Hjkm4567']
 
 try {

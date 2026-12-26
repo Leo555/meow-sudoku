@@ -9,10 +9,12 @@ interface Props {
   anim: CellAnim
   onSelect(i: number): void
   boardRef: Ref<HTMLDivElement>
+  /** 彩蛋：在未完成的格子里淡淡地显示答案 */
+  reveal?: boolean
   children?: ReactNode
 }
 
-export function Board({ g, anim, onSelect, boardRef, children }: Props) {
+export function Board({ g, anim, onSelect, boardRef, reveal, children }: Props) {
   const s = g.sel
   const sv = s >= 0 ? g.grid[s] : 0
   return (
@@ -35,7 +37,9 @@ export function Board({ g, anim, onSelect, boardRef, children }: Props) {
           if (a) cls.push(a.cls)
           return (
             <div key={`${i}-${a?.k ?? 0}`} className={cls.filter(Boolean).join(' ')} onClick={() => onSelect(i)}>
-              {v ? (
+              {reveal && v !== g.sol[i] ? (
+                <span className="v ghost">{g.sol[i]}</span>
+              ) : v ? (
                 <span className="v">{v}</span>
               ) : g.notes[i] ? (
                 <div className="notes">

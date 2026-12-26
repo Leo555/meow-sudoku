@@ -39,7 +39,10 @@ export function isValidNick(s: unknown): s is string {
   if (typeof s !== 'string' || s !== s.trim()) return false
   const len = [...s].length
   if (len < NICK_MIN_LENGTH || len > NICK_MAX_LENGTH) return false
-  return !/[\u0000-\u001f\u007f]/.test(s)
+  return ![...s].some((ch) => {
+    const c = ch.codePointAt(0)!
+    return c < 0x20 || c === 0x7f
+  })
 }
 
 // =====================================================================

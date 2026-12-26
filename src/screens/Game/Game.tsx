@@ -14,11 +14,12 @@ import { FX, pick } from '../../fx/particles'
 import { FishIcons } from '../../three/fishIcons'
 import { Stage } from '../../three/stage'
 import { LoseModal, WinModal, type GameResult } from './ResultModals'
+import { useEasterEgg } from './useEasterEgg'
 import { useGameKeys } from './useGameKeys'
 
 interface Props {
   level: number
-  onWin(level: number, stars: number): void
+  onWin(level: number, stars: number, time: number): void
   onStart(level: number): void
   onExit(): void
 }
@@ -38,6 +39,7 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
   }))
   const [anim, setAnim] = useState<CellAnim>({})
   const [result, setResult] = useState<GameResult | null>(null)
+  const [reveal, setReveal] = useState(false)
   const cat = useRef<CatHandle>(null)
   const boardEl = useRef<HTMLDivElement>(null)
   const timers = useRef<number[]>([])
@@ -80,7 +82,7 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
   const win = (s: E.GameState) => {
     const stars = E.calcStars(s)
     const last = boss, all = isFinal(level)
-    onWin(level, stars)
+    onWin(level, stars, s.time)
     cat.current?.setMood('dance'); say('通关啦！！！太厉害了喵~')
     // 3D 特效；WebGL 不可用时退回 2D 粒子
     if (!Stage.play(world, { last, all })) FX[all ? 'grand' : w.fx]()
@@ -145,6 +147,13 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
     move: (k) => onSelect(E.moveSel(g.sel, k)),
   })
 
+  /* ---------- 彩蛋：右上角连点 10 次显示答案 ---------- */
+  useEasterEgg(
+    !g.over && !result,
+    () => { setReveal(true); sfx.hint(); toast('✨ 答案已显示') },
+    (left) => toast(left <= 3 ? `✨ 还差 ${left} 次！` : '发现隐藏热区 · 继续连点试试看'),
+  )
+
   /* ---------- 渲染 ---------- */
   return (
     <section className={`screen on w${world}`} id="game">
@@ -175,7 +184,11 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
         <FishIcon kind="prog" className="fish" />
       </div>
 
-      <Board g={g} anim={anim} onSelect={onSelect} boardRef={boardEl}>
+      {reveal && !g.over && (
+        <button className="btn small reveal-close" onClick={() => setReveal(false)}>✕ 关闭答案</button>
+      )}
+
+      <Board g={g} anim={anim} onSelect={onSelect} boardRef={boardEl} reveal={reveal && !g.over}>
         <span className="leafc a"><LeafCorner /></span>
         <span className="leafc b"><LeafCorner /></span>
       </Board>

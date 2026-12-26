@@ -9,18 +9,22 @@ import { AC, sfx } from '../audio/sfx'
 
 interface Props {
   save: SaveData
+  nick: string | null
   onStart(level: number): void
   onLevels(): void
+  onRank(): void
+  onAccount(): void
   onToggleSound(): void
 }
 
-export function Home({ save, onStart, onLevels, onToggleSound }: Props) {
+export function Home({ save, nick, onStart, onLevels, onRank, onAccount, onToggleSound }: Props) {
   const [help, setHelp] = useState(false)
   const cur = Math.min(save.unlocked, TOTAL - 1)
   const world = worldOf(cur)
 
   return (
     <section className="screen on" id="home">
+      <button className="acct" onClick={() => { AC(); sfx.tap(); onAccount() }}>🐱 {nick ?? '设置昵称'}</button>
       <WoodSign>
         <span className="pawbadge"><PawIcon /></span>
         <h1 className="logo">
@@ -35,6 +39,7 @@ export function Home({ save, onStart, onLevels, onToggleSound }: Props) {
           {save.unlocked > 0 ? `继续冒险 · 第 ${cur + 1} 关` : '开始冒险'}
         </button>
         <button className="btn ghost" onClick={() => { AC(); onLevels() }}>选择关卡</button>
+        <button className="btn ghost" onClick={() => { AC(); sfx.tap(); onRank() }}>🏆 排行榜</button>
         <div style={{ display: 'flex', gap: 10 }}>
           <button className="btn ghost small" style={{ flex: 1 }} onClick={() => setHelp(true)}>玩法</button>
           <button className="btn ghost small" style={{ flex: 1 }} onClick={() => { onToggleSound(); AC(); sfx.place() }}>
