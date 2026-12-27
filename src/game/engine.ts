@@ -36,6 +36,7 @@ export type GameEvent =
   | { t: 'digit'; d: number }
   | { t: 'solved' }
   | { t: 'hint'; i: number }
+  | { t: 'auto'; i: number }
   | { t: 'noHint' }
   | { t: 'locked' }
   | { t: 'noteSet' }
@@ -99,6 +100,34 @@ function afterCorrect(g: GameState, i: number, viaHint: boolean, ev: GameEvent[]
   return { g: ng, ev }
 }
 
+/** 空格 i 的候选数字：排除同行/列/宫里已正确填入的数字 */
+function candidates(g: GameState, i: number): number[] {
+  let used = 0
+  for (const j of ALL) {
+    if (j !== i && g.grid[j] && g.grid[j] === g.sol[j] && peers(i, j)) used |= 1 << (g.grid[j] - 1)
+  }
+  const out: number[] = []
+  for (let d = 1; d <= 9; d++) if (!(used & (1 << (d - 1)))) out.push(d)
+  return out
+}
+
+/** 若某个空格只剩唯一选项，则自动填入；填入后可能产生新的唯一选项，循环直到没有为止 */
+function autoFill(r: Result): Result {
+  let { g } = r
+  const ev = r.ev.slice()
+  for (;;) {
+    if (g.over) break
+    const i = ALL.find((j) => g.grid[j] === 0 && candidates(g, j).length === 1)
+    if (i === undefined) break
+    const grid = g.grid.slice(); grid[i] = candidates(g, i)[0]
+    const notes = g.notes.slice(); notes[i] = 0
+    ev.push({ t: 'auto', i })
+    const res = afterCorrect({ ...g, grid, notes }, i, true, ev)
+    g = res.g
+  }
+  return { g, ev }
+}
+
 export function input(g: GameState, d: number): Result {
   if (g.over || g.lives <= 0 || g.sel < 0 || g.given[g.sel]) return none(g)
   const i = g.sel
@@ -122,7 +151,7 @@ export function input(g: GameState, d: number): Result {
     if (lives <= 0) ev.push({ t: 'lose' })
     return { g: { ...ng, lives, mistakes: g.mistakes + 1 }, ev }
   }
-  return afterCorrect(ng, i, false, [])
+  return autoFill(afterCorrect(ng, i, false, []))
 }
 
 export function erase(g: GameState): Result {
@@ -160,7 +189,7 @@ export function hint(g: GameState): Result {
   const grid = g.grid.slice(); grid[t] = g.sol[t]
   const notes = g.notes.slice(); notes[t] = 0
   const ng: GameState = { ...g, grid, notes, sel: t, hints: g.hints - 1, hintsUsed: g.hintsUsed + 1, undo: withUndo(g, t) }
-  return afterCorrect(ng, t, true, [{ t: 'hint', i: t }])
+  return autoFill(afterCorrect(ng, t, true, [{ t: 'hint', i: t }]))
 }
 
 /* ---------- 派生数据 ---------- */

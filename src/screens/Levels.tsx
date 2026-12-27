@@ -3,7 +3,7 @@ import { CatView } from '../components/CatView'
 import { DownArrow, FaceIcon, PawIcon } from '../components/icons'
 import { WoodSign } from '../components/WoodSign'
 import { sumStars, type SaveData } from '../game/save'
-import { PER, TOTAL, isBoss } from '../game/levels'
+import { PER, TOTAL, isBoss, isLevelLocked } from '../game/levels'
 import { WORLDS } from '../game/worlds'
 import { AC, sfx } from '../audio/sfx'
 
@@ -34,7 +34,7 @@ export function Levels({ save, onStart, onBack }: Props) {
 
       <div id="worldList" ref={list}>
         {WORLDS.map((w, wi) => {
-          const locked = wi * PER > save.unlocked
+          const locked = isLevelLocked(wi * PER, save.unlocked)
           const got = save.stars.slice(wi * PER, wi * PER + PER).reduce((a, b) => a + b, 0)
           return (
             <Fragment key={wi}>
@@ -47,7 +47,7 @@ export function Levels({ save, onStart, onBack }: Props) {
                 <div className="lv-grid">
                   {Array.from({ length: PER }, (_, i) => {
                     const l = wi * PER + i
-                    const lock = l > save.unlocked
+                    const lock = isLevelLocked(l, save.unlocked)
                     const st = save.stars[l]
                     const cls = 'lv' + (lock ? ' lock' : l === save.unlocked ? ' cur' : st ? ' done' : '')
                     return (

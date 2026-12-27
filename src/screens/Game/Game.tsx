@@ -7,7 +7,7 @@ import { NumberPad } from '../../components/NumberPad'
 import { useToast } from '../../components/toastContext'
 import { WoodSign } from '../../components/WoodSign'
 import * as E from '../../game/engine'
-import { PER, indexInWorld, isBoss, isFinal, isWorldOpener, worldOf } from '../../game/levels'
+import { isBoss, isFinal, isWorldOpener, worldOf } from '../../game/levels'
 import { WORLDS } from '../../game/worlds'
 import { AC, sfx } from '../../audio/sfx'
 import { FX, pick } from '../../fx/particles'
@@ -120,6 +120,7 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
           break
         case 'digit': sfx.digit(); toast(`数字 ${e.d} 全部找齐啦！`); say(`${e.d} 全部到位！`, 'happy'); break
         case 'hint': sfx.hint(); FishIcons.flop(); say('喵~给你一条小鱼干提示！', 'happy'); sparkle(e.i, 18); break
+        case 'auto': sfx.place(); break
         case 'noHint': toast('小鱼干吃完啦 🐟'); break
         case 'locked': toast('正确的数字已经锁定啦'); break
         case 'noteSet': sfx.note(); break
@@ -162,7 +163,6 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
         <WoodSign small>
           <div className="gtitle">
             <b>第 {level + 1} 关</b>
-            <span>{w.name} · {indexInWorld(level) + 1}/{PER}{boss ? ' 👑' : ''}</span>
           </div>
         </WoodSign>
         <div className="gright">

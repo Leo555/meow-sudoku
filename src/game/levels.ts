@@ -9,6 +9,9 @@ export const PER = 20
 /** 总关卡数 */
 export const TOTAL = WORLDS.length * PER
 
+/** 开发模式（vite dev）下允许打开任意关卡，不受解锁进度限制 */
+export const isLevelLocked = (level: number, unlocked: number) => !import.meta.env.DEV && level > unlocked
+
 export const worldOf = (level: number) => Math.floor(level / PER)
 /** 关卡在所属世界里的序号（0 ~ PER-1） */
 export const indexInWorld = (level: number) => level % PER
