@@ -2,7 +2,7 @@
  * GET /api/leaderboard
  *   ?type=overall&limit=50          综合榜
  *   ?type=level&id=12&limit=50      第 12 关速通榜（id 从 1 起）
- *   可选 &me=<8位编号>               标记请求方自己（isMe），并在自己不在前 N 名时返回 me
+ *   可选 &me=<手机号>                 标记请求方自己（isMe），并在自己不在前 N 名时返回 me
  *
  * 公开榜单，但有同源校验；同 IP 5 分钟最多 60 次。响应不含任何玩家的 code。
  */

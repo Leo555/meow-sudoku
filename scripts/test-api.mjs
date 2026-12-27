@@ -38,16 +38,17 @@ const prog = (cleared, { stars = 3, time = 60, unlocked } = {}) => ({
   unlocked: unlocked ?? Math.min(cleared, 99),
 })
 
-// 合法编号：不含 0/O/1/I/l
-const codes = ['Abcd2345', 'Bcde3456', 'Cdef4567', 'Defg5678', 'Efgh6789', 'Fghj2345', 'Ghjk3456', 'Hjkm4567']
+// 合法账号标识：11 位大陆手机号
+const codes = ['13800000001', '13800000002', '13800000003', '13800000004', '13800000005', '13800000006', '13800000007', '13800000008']
 
 try {
   // ---------- 共享层 ----------
   const shared = await server.ssrLoadModule('/shared/types.ts')
   const { TOTAL } = await server.ssrLoadModule('/src/game/levels.ts')
   check('TOTAL_LEVELS 与 levels.ts 一致', shared.TOTAL_LEVELS === TOTAL, `${shared.TOTAL_LEVELS} vs ${TOTAL}`)
-  check('isValidCode 接受合法编号', shared.isValidCode(codes[0]))
-  check('isValidCode 拒绝易混淆字符', !shared.isValidCode('Abcd0345') && !shared.isValidCode('Abcd1345') && !shared.isValidCode('Abcd234'))
+  check('isValidCode 接受合法手机号', shared.isValidCode(codes[0]))
+  check('isValidCode 拒绝非法手机号', !shared.isValidCode('12800000001') && !shared.isValidCode('1380000000') && !shared.isValidCode('138000000012') && !shared.isValidCode('Abcd2345') && !shared.isValidCode('138-0000-0001'))
+  check('maskPhone 脱敏', shared.maskPhone('13812345678') === '138****5678')
   check('isValidNick 边界', shared.isValidNick('喵') && shared.isValidNick('🐱'.repeat(12)) && !shared.isValidNick('🐱'.repeat(13)) && !shared.isValidNick(' a') && !shared.isValidNick('a\nb') && !shared.isValidNick(''))
   const dirty = shared.normalizeProgress({ stars: [999, -5, 'x', 2], times: [3, 99999999, 100, 100], unlocked: 1e9 })
   check('normalize 钳制星级', dirty.stars[0] === 3 && dirty.stars[1] === 0 && dirty.stars[2] === 0 && dirty.stars[3] === 2)
@@ -63,9 +64,9 @@ try {
 
   // ---------- 拉取 / 参数校验 ----------
   const s0 = await call('/api/sync?code=' + codes[0])
-  check('未知编号返回 200 + null', s0.status === 200 && s0.data.progress === null && s0.data.nick === null)
-  check('非法编号 400', (await call('/api/sync?code=bad')).status === 400)
-  check('save 非法编号 400', (await save('bad', prog(1))).status === 400)
+  check('未知手机号返回 200 + null', s0.status === 200 && s0.data.progress === null && s0.data.nick === null)
+  check('非法手机号 400', (await call('/api/sync?code=bad')).status === 400)
+  check('save 非法手机号 400', (await save('bad', prog(1))).status === 400)
   check('save 非法 progress 400', (await save(codes[0], null)).status === 400)
   check('save 只允许 POST', (await call('/api/save')).status === 405)
   check('非法昵称 400', (await nick(codes[0], ' 空格')).status === 400)
@@ -128,24 +129,24 @@ try {
   check('增量在范围内通过', ok.status === 200 && ok.data.progress.stars[5] === 3, JSON.stringify(ok))
   check('过快的用时不记录', ok.data.progress.times[5] === 0 && ok.data.progress.times[0] === 30, JSON.stringify(ok.data.progress.times.slice(0, 7)))
 
-  // 多端并发：同一编号，30 秒内 IP 与 UA 同时变化
+  // 多端并发：同一手机号，30 秒内 IP 与 UA 同时变化
   const ccode = codes[3]
   await save(ccode, prog(1), { 'User-Agent': 'ua-one', 'X-Forwarded-For': '1.1.1.1' })
   await sleep(5200)
   const conc = await save(ccode, prog(2), { 'User-Agent': 'ua-two', 'X-Forwarded-For': '2.2.2.2' })
   check('多端并发被拒', conc.status === 409 && conc.data.error === 'concurrent_play', JSON.stringify(conc))
 
-  // 同 IP 写太多不同编号
+  // 同 IP 写太多不同手机号
   let abuse = null
   for (const c of codes.slice(4)) {
     const r = await save(c, prog(1), { 'X-Forwarded-For': '9.9.9.9' })
     if (r.data?.error === 'ip_abuse') abuse = r
   }
-  for (const c of ['Jkmn5678', 'Kmnp6789', 'Lmnp7234']) {
+  for (const c of ['13900000001', '13900000002', '13900000003']) {
     const r = await save(c, prog(1), { 'X-Forwarded-For': '9.9.9.9' })
     if (r.data?.error === 'ip_abuse') abuse = r
   }
-  check('同 IP 多编号被限', abuse?.status === 429, JSON.stringify(abuse))
+  check('同 IP 多手机号被限', abuse?.status === 429, JSON.stringify(abuse))
 } catch (e) {
   failures.push(`未捕获异常：${e.stack || e}`)
 } finally {

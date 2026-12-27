@@ -2,10 +2,11 @@
  * 前后端共用的协议层（参考 Leo555/maze 的极简账号模型）。
  *
  * 账号模型：
- *   - 8 位随机编号（code）由前端首次访问时生成并存 localStorage，既是身份也是读写凭证
+ *   - 11 位大陆手机号（下文统称 code）是用户唯一标识，先输入手机号、再设置昵称
+ *   - 没有短信验证：知道手机号即可读写该账号进度（见 api/_lib/http.ts 的说明）
  *   - 服务端只存 code → 进度 的映射，没有 user / token / openid
  *   - 昵称可选，但「设置了昵称」才有资格上榜
- *   - 公开接口永远不返回别人的 code（持有 code = 持有写权限）
+ *   - 公开接口永远不返回别人的 code（手机号属于隐私，榜单只展示昵称）
  *
  * 注意：本文件会被 Vercel Functions 直接引用，不要 import src/ 下的任何东西，
  * 也不要用 Node / DOM 专有 API。
@@ -15,17 +16,18 @@
 export const TOTAL_LEVELS = 100
 
 // =====================================================================
-// 编号
+// 账号标识（手机号）
 // =====================================================================
 
-/** 去掉易混淆字符（0/O、1/I/l）后的 56 个字符，8 位 → 约 9.6 万亿种组合 */
-export const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-export const CODE_LENGTH = 8
-export const CODE_REGEX = /^[2-9A-HJ-NP-Za-km-z]{8}$/
+/** 大陆手机号：1 开头，第二位 3~9，共 11 位 */
+export const CODE_REGEX = /^1[3-9]\d{9}$/
 
 export function isValidCode(s: unknown): s is string {
   return typeof s === 'string' && CODE_REGEX.test(s)
 }
+
+/** 138****1234，用于界面展示 */
+export const maskPhone = (p: string) => p.replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2')
 
 // =====================================================================
 // 昵称

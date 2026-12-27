@@ -2,9 +2,9 @@
  * KV 数据访问层（仅后端使用）
  *
  * 键空间：
- *   code:{8位}      → { progress, updatedAt }  玩家进度（TTL 1 年，读写都续期）
- *   nick:{8位}      → string                    昵称（TTL 1 年）
- *   nick:cd:{8位}   → ts                        改名冷却占位（TTL 7 天）
+ *   code:{手机号}   → { progress, updatedAt }  玩家进度（TTL 1 年，读写都续期）
+ *   nick:{手机号}   → string                    昵称（TTL 1 年）
+ *   nick:cd:{手机号}   → ts                        改名冷却占位（TTL 7 天）
  *   lb:overall      → ZSET  member=code, score=综合分（通关数*1000+总星数）
  *   lb:lvl:{1..100} → ZSET  member=code, score=最佳用时（秒，越小越靠前）
  *

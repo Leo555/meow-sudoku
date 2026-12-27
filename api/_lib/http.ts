@@ -1,6 +1,6 @@
 /**
  * Vercel Functions 通用工具：JSON 响应、同源校验、取 IP、取 query 参数。
- * 没有 cookie / token：持有 8 位 code = 拥有读写权限。
+ * 没有 cookie / token：知道手机号（code）= 拥有读写权限，暂无短信验证。
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 
@@ -26,7 +26,7 @@ const hostOf = (v: string): string | null => {
  * 或在 ALLOWED_ORIGIN（逗号分隔）白名单里。两者都缺失视为非浏览器请求，直接拒绝。
  *
  * 能挡住：第三方网页用浏览器偷调接口。
- * 挡不住：curl / 脚本（可以伪造任意头）——这类滥用靠编号不可猜 + 限流 + 反作弊兜底。
+ * 挡不住：curl / 脚本（可以伪造任意头）——这类滥用靠限流 + 反作弊兜底。
  *
  * 与参考项目的区别：不写死域名，默认「同源即放行」，本地开发、预览环境、正式域名都无需配置。
  */

@@ -98,16 +98,16 @@ export async function pushNick(code: string, nick: string): Promise<NickResult> 
 }
 
 /** 榜单：失败返回 null（和「榜是空的」区分开，UI 才能提示重试） */
-export async function fetchOverall(myCode: string, limit = 50): Promise<OverallBoard | null> {
+export async function fetchOverall(myCode: string | null, limit = 50): Promise<OverallBoard | null> {
   return fetchBoard<OverallBoard>({ type: 'overall', limit: String(limit) }, myCode)
 }
 
 /** @param levelId 关卡序号，1 起 */
-export async function fetchLevel(levelId: number, myCode: string, limit = 50): Promise<LevelBoard | null> {
+export async function fetchLevel(levelId: number, myCode: string | null, limit = 50): Promise<LevelBoard | null> {
   return fetchBoard<LevelBoard>({ type: 'level', id: String(levelId), limit: String(limit) }, myCode)
 }
 
-async function fetchBoard<T>(params: Record<string, string>, myCode: string): Promise<T | null> {
+async function fetchBoard<T>(params: Record<string, string>, myCode: string | null): Promise<T | null> {
   try {
     const q = new URLSearchParams(params)
     if (isValidCode(myCode)) q.set('me', myCode)

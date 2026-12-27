@@ -9,7 +9,7 @@ import { WORLDS } from '../game/worlds'
 import { AC, sfx } from '../audio/sfx'
 
 interface Props {
-  code: string
+  code: string | null
   nick: string | null
   /** 打开时关卡榜默认显示的关卡（0 起） */
   initialLevel: number

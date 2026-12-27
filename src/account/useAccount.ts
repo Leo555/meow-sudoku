@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { emptyProgress, isValidCode, mergeProgress, type Progress } from '../../shared/types'
 import { toProgress, type SaveData } from '../game/save'
 import { pullByCode, pushNick, pushProgress, type NickResult } from './cloud'
-import { loadNick, loadOrCreateCode, saveCode, saveNick } from './identity'
+import { loadCode, loadNick, saveCode, saveNick } from './identity'
 import { pushErrorMessage } from './messages'
 
 interface Options {
@@ -15,22 +15,23 @@ interface Options {
   notify(msg: string): void
 }
 
-export type AdoptResult = 'ok' | 'invalid' | 'notfound'
+/** ok=false 表示手机号格式不对；nick 为该账号已有的昵称（新号码为 null） */
+export interface LoginResult { ok: boolean; nick: string | null }
 
 const keyOf = (p: Progress) => JSON.stringify([p.stars, p.times, p.unlocked])
 /** 瞬时错误最多自动重试几次；之后等下一次进度变化再推 */
 const MAX_RETRIES = 3
 
 /**
- * 账号 + 云同步（模型参考 Leo555/maze：本机 8 位编号就是身份）。
+ * 账号 + 云同步：手机号就是身份（code），流程是「先输入手机号 → 再设置昵称」。
  *
- *   启动      拉云端进度并合并进本地（取并集，不会丢本地进度）；昵称以云端为准
+ *   未登录    没有手机号：只存本地，不同步、不上榜
+ *   登录      输入手机号：首次登录把本地进度并进云端账号；换号则整体替换为该号的进度
  *   进度变化  与「上次已同步的云端状态」不一致就推送；瞬时错误按后端建议间隔自动重试
  *   设昵称    成功后服务端会把已有进度补写进榜单
- *   切换账号  输入别人的编号：进度和昵称整体替换
  */
 export function useAccount({ save, mergeRemote, replaceProgress, notify }: Options) {
-  const [code, setCode] = useState(loadOrCreateCode)
+  const [code, setCode] = useState<string | null>(loadCode)
   const [nick, setNickState] = useState<string | null>(loadNick)
   /** 启动拉取是否已完成（完成前不推送、不弹账号门槛） */
   const [ready, setReady] = useState(false)
@@ -52,8 +53,10 @@ export function useAccount({ save, mergeRemote, replaceProgress, notify }: Optio
 
   // 启动拉取。StrictMode 下会跑两次，用 off 丢弃第一次的结果
   useEffect(() => {
+    const c = bootCode.current
+    if (!c) { setReady(true); return }
     let off = false
-    void pullByCode(bootCode.current).then((remote) => {
+    void pullByCode(c).then((remote) => {
       if (off) return
       if (remote) {
         synced.current = keyOf(remote.progress)
@@ -64,12 +67,12 @@ export function useAccount({ save, mergeRemote, replaceProgress, notify }: Optio
       setReady(true)
     })
     return () => { off = true }
-    // 只在挂载时拉一次；切换账号走 adoptCode
+    // 只在挂载时拉一次；换号走 login
   }, [])
 
   // 进度推送
   useEffect(() => {
-    if (!ready || inflight.current || key === synced.current) return
+    if (!code || !ready || inflight.current || key === synced.current) return
     if (key !== lastKey.current) { lastKey.current = key; attempts.current = 0 }
 
     inflight.current = true
@@ -104,6 +107,7 @@ export function useAccount({ save, mergeRemote, replaceProgress, notify }: Optio
 
   const setNick = useCallback(
     async (n: string): Promise<NickResult> => {
+      if (!code) return { ok: false, error: 'bad_code' }
       const r = await pushNick(code, n)
       if (r.ok) { setNickState(n); saveNick(n) }
       return r
@@ -111,21 +115,31 @@ export function useAccount({ save, mergeRemote, replaceProgress, notify }: Optio
     [code],
   )
 
-  const adoptCode = useCallback(
-    async (next: string): Promise<AdoptResult> => {
-      if (!isValidCode(next)) return 'invalid'
-      const remote = await pullByCode(next)
-      if (!remote) return 'notfound'
-      saveCode(next)
-      setCode(next)
-      synced.current = keyOf(remote.progress)
-      replaceProgress(remote.progress)
-      setNickState(remote.nick)
-      saveNick(remote.nick)
-      return 'ok'
+  /** 输入手机号登录（新号码也算成功：云端没有记录就当新账号，之后首次同步时创建） */
+  const login = useCallback(
+    async (phone: string): Promise<LoginResult> => {
+      if (!isValidCode(phone)) return { ok: false, nick: null }
+      const remote = await pullByCode(phone)
+      const first = code === null
+      saveCode(phone)
+      setCode(phone)
+      inflight.current = false
+      attempts.current = 0
+      if (remote) {
+        synced.current = keyOf(remote.progress)
+        if (first) mergeRemote(remote.progress) // 首次登录：保留本机已有进度
+        else replaceProgress(remote.progress)
+      } else {
+        synced.current = keyOf(emptyProgress())
+        if (!first) replaceProgress(emptyProgress()) // 换到一个全新的号：从头开始
+      }
+      const n = remote?.nick ?? null
+      setNickState(n)
+      saveNick(n)
+      return { ok: true, nick: n }
     },
-    [replaceProgress],
+    [code, mergeRemote, replaceProgress],
   )
 
-  return { code, nick, ready, setNick, adoptCode }
+  return { code, nick, ready, setNick, login }
 }

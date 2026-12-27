@@ -21,7 +21,7 @@ import { acquireWriteLock, checkWriteRate, commitWriteSession } from './_lib/rat
 
 /**
  * 相对云端，一次提交最多多出多少个通关。
- * 新编号（云端没有存档）不受限，用于把已有的本地进度首次上云；
+ * 新手机号（云端没有存档）不受限，用于把已有的本地进度首次上云；
  * 参考项目用 5，这里放宽到 10，给「离线连玩几关、之后才联网」留余地。
  */
 const MAX_CLEARED_DELTA = 10

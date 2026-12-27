@@ -1,8 +1,8 @@
 /**
- * GET /api/sync?code=xxxxxxxx
+ * GET /api/sync?code=13800000000
  *
- * 用 8 位编号拉取进度 + 昵称（只读）。
- * 编号不存在不是错误：返回 200 { progress: null, nick: null }，
+ * 用手机号拉取进度 + 昵称（只读）。
+ * 手机号没有存档不是错误：返回 200 { progress: null, nick: null }，
  * 前端据此走「云端没有存档，用本地」的流程。
  * 限流：同 IP 5 分钟最多 30 次。
  */
