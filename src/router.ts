@@ -41,19 +41,31 @@ export function useRoute() {
   useEffect(() => {
     const on = () => setRoute(parseRoute(location.hash))
     window.addEventListener('hashchange', on)
-    return () => window.removeEventListener('hashchange', on)
+    window.addEventListener('popstate', on)
+    return () => {
+      window.removeEventListener('hashchange', on)
+      window.removeEventListener('popstate', on)
+    }
   }, [])
 
   /** replace=true 时不产生历史记录（用于重定向） */
   const navigate = useCallback((r: Route, replace = false) => {
     const next = toPath(r)
     if (replace) {
-      history.replaceState(null, '', next)
+      history.replaceState(history.state, '', next)
       setRoute(parseRoute(next))
     } else if (location.hash !== next) {
-      location.hash = next // 触发 hashchange
+      // 用 pushState 打上站内标记，back() 才能区分站内跳转和直接打开地址
+      history.pushState({ meow: true }, '', next)
+      setRoute(parseRoute(next))
     }
   }, [])
 
-  return { route, navigate }
+  /** 返回站内上一页；是直接打开链接进入的则回退到 fallback */
+  const back = useCallback((fallback: Route = { name: 'home' }) => {
+    if (history.state?.meow) history.back()
+    else navigate(fallback, true)
+  }, [navigate])
+
+  return { route, navigate, back }
 }

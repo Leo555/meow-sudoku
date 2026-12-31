@@ -19,7 +19,7 @@ function AppInner() {
   const toast = useToast()
   const { save, recordWin, toggleSound, mergeRemote, replaceProgress } = useSave()
   const account = useAccount({ save, mergeRemote, replaceProgress, notify: toast })
-  const { route, navigate } = useRoute()
+  const { route, navigate, back } = useRoute()
   // run 每次开局 +1，作为 Game 的 key，保证"再玩一次"（同一关，hash 不变）也会重置
   const [run, setRun] = useState(0)
   const [accountOpen, setAccountOpen] = useState(false)
@@ -76,7 +76,7 @@ function AppInner() {
         />
       )}
       {route.name === 'play' && !locked && (
-        <Game key={`${route.level}-${run}`} level={route.level} onWin={recordWin} onStart={start} onExit={() => navigate({ name: 'levels' })} />
+        <Game key={`${route.level}-${run}`} level={route.level} onWin={recordWin} onStart={start} onExit={back} />
       )}
       <FxCanvas />
 

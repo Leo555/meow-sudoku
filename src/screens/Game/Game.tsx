@@ -14,8 +14,10 @@ import { FX, pick } from '../../fx/particles'
 import { FishIcons } from '../../three/fishIcons'
 import { Stage } from '../../three/stage'
 import { LoseModal, WinModal, type GameResult } from './ResultModals'
+import { Modal } from '../../components/Modal'
 import { useEasterEgg } from './useEasterEgg'
 import { useGameKeys } from './useGameKeys'
+import { useLeaveGuard } from './useLeaveGuard'
 
 interface Props {
   level: number
@@ -120,7 +122,6 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
           break
         case 'digit': sfx.digit(); toast(`数字 ${e.d} 全部找齐啦！`); say(`${e.d} 全部到位！`, 'happy'); break
         case 'hint': sfx.hint(); FishIcons.flop(); say('喵~给你一条小鱼干提示！', 'happy'); sparkle(e.i, 18); break
-        case 'auto': sfx.place(); break
         case 'noHint': toast('小鱼干吃完啦 🐟'); break
         case 'locked': toast('正确的数字已经锁定啦'); break
         case 'noteSet': sfx.note(); break
@@ -154,6 +155,9 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
     () => { setReveal(true); sfx.hint(); toast('✨ 答案已显示') },
     (left) => toast(left <= 3 ? `✨ 还差 ${left} 次！` : '发现隐藏热区 · 继续连点试试看'),
   )
+
+  /* ---------- 移动端下拉刷新 / 边缘侧滑二次确认 ---------- */
+  const guard = useLeaveGuard(!g.over && !result)
 
   /* ---------- 渲染 ---------- */
   return (
@@ -207,6 +211,23 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
 
       {result?.kind === 'win' && <WinModal level={level} result={result} onStart={onStart} onExit={onExit} />}
       {result?.kind === 'lose' && <LoseModal level={level} onStart={onStart} onExit={onExit} />}
+
+      {guard.pending && (
+        <Modal world={world}>
+          <h2 style={{ marginTop: 14 }}>{guard.pending === 'reload' ? '要刷新页面吗？' : '要退出这一关吗？'}</h2>
+          <p>
+            {guard.pending === 'reload'
+              ? '下拉可能触发浏览器刷新，当前进度还没有同步到云端。'
+              : '边缘侧滑可能触发浏览器返回，当前进度还没有同步到云端。'}
+          </p>
+          <div className="row">
+            <button className="btn ghost" onClick={() => { AC(); sfx.tap(); guard.cancel() }}>继续游戏</button>
+            <button className="btn" onClick={() => { AC(); guard.confirm() }}>
+              {guard.pending === 'reload' ? '刷新页面' : '返回上一页'}
+            </button>
+          </div>
+        </Modal>
+      )}
     </section>
   )
 }
