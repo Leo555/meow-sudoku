@@ -174,7 +174,7 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
       </div>
 
       <div className="mrow">
-        <CatView ref={cat} world={world} dist={9.4} />
+        <CatView ref={cat} world={world} dist={13.9} />
         <div key={bubble.k} className="bubble pop">{bubble.text}</div>
       </div>
 
