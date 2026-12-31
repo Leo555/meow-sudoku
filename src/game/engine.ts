@@ -110,18 +110,20 @@ function candidates(g: GameState, i: number): number[] {
   return out
 }
 
-/** 若空格所在的行/列/宫已有 8 个数字，返回该格当前可填的候选数字；否则返回空数组 */
-export function hintCandidates(g: GameState, i: number): number[] {
-  if (g.over || g.grid[i]) return []
+/** 选中空格所在行/列/宫已有 8 个数字时，返回可填的候选数字；否则返回 1~9 */
+export function allowedDigits(g: GameState): number[] {
+  const i = g.sel
+  if (g.over || i < 0 || g.given[i] || g.grid[i]) return [1, 2, 3, 4, 5, 6, 7, 8, 9]
   const count = (pred: (j: number) => boolean) => ALL.reduce((n, j) => n + (j !== i && g.grid[j] && pred(j) ? 1 : 0), 0)
   const nearly = count((j) => R[j] === R[i]) === 8
     || count((j) => Cc[j] === Cc[i]) === 8
     || count((j) => Bx[j] === Bx[i]) === 8
-  return nearly ? candidates(g, i) : []
+  return nearly ? candidates(g, i) : [1, 2, 3, 4, 5, 6, 7, 8, 9]
 }
 
 export function input(g: GameState, d: number): Result {
   if (g.over || g.lives <= 0 || g.sel < 0 || g.given[g.sel]) return none(g)
+  if (!allowedDigits(g).includes(d)) return none(g)
   const i = g.sel
   if (g.grid[i] && g.grid[i] === g.sol[i]) return none(g)
 

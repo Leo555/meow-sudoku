@@ -1,7 +1,6 @@
 import type { ReactNode, Ref } from 'react'
 import { Bx, Cc, R } from '../game/grid'
 import type { GameState } from '../game/engine'
-import { hintCandidates } from '../game/engine'
 
 export type CellAnim = Record<number, { cls: 'put' | 'shake' | 'wave'; k: number }>
 
@@ -36,7 +35,6 @@ export function Board({ g, anim, onSelect, boardRef, reveal, children }: Props) 
             else if (R[i] === R[s] || Cc[i] === Cc[s] || Bx[i] === Bx[s]) cls.push('peer')
           }
           if (a) cls.push(a.cls)
-          const hints = v || g.notes[i] || reveal ? [] : hintCandidates(g, i)
           return (
             <div key={`${i}-${a?.k ?? 0}`} className={cls.filter(Boolean).join(' ')} onClick={() => onSelect(i)}>
               {reveal && v !== g.sol[i] ? (
@@ -46,10 +44,6 @@ export function Board({ g, anim, onSelect, boardRef, reveal, children }: Props) 
               ) : g.notes[i] ? (
                 <div className="notes">
                   {Array.from({ length: 9 }, (_, d) => <b key={d}>{(g.notes[i] >> d) & 1 ? d + 1 : ''}</b>)}
-                </div>
-              ) : hints.length ? (
-                <div className={'hint' + (hints.length === 1 ? ' one' : '')}>
-                  {Array.from({ length: 9 }, (_, d) => <b key={d}>{hints.includes(d + 1) ? d + 1 : ''}</b>)}
                 </div>
               ) : null}
             </div>

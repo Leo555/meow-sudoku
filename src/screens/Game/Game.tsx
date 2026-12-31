@@ -207,7 +207,7 @@ export function Game({ level, onWin, onStart, onExit }: Props) {
         </button>
       </div>
 
-      <NumberPad counts={E.digitCounts(g)} onPick={onDigit} />
+      <NumberPad counts={E.digitCounts(g)} allowed={E.allowedDigits(g)} onPick={onDigit} />
 
       {result?.kind === 'win' && <WinModal level={level} result={result} onStart={onStart} onExit={onExit} />}
       {result?.kind === 'lose' && <LoseModal level={level} onStart={onStart} onExit={onExit} />}
