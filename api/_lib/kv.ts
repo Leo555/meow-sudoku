@@ -1,7 +1,7 @@
 /**
  * KV 数据访问层（仅后端使用）
  *
- * 键空间：
+ * 键空间（连接真实 KV 时由 _lib/store.ts 统一加 meow-sudoku: 前缀，与其他游戏隔离）：
  *   code:{手机号}   → { progress, updatedAt }  玩家进度（TTL 1 年，读写都续期）
  *   nick:{手机号}   → string                    昵称（TTL 1 年）
  *   nick:cd:{手机号}   → ts                        改名冷却占位（TTL 7 天）
